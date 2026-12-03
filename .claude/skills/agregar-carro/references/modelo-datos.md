@@ -59,8 +59,8 @@ Elige por cómo cambia el **carro real**:
 | Clave | Aro | Cuándo |
 |---|---|---|
 | `redondo` | Redondo 332mm + Button Rally Module (sin levas) | Todo carro que cambie con palanca o no tenga cambios: clásicos, rally, óvalo, tierra. El embrague va en el pedal. |
-| `gt3` | CSL McLaren GT3 (levas de cambio + clutch paddles) | GT4/GT1/copas/TCR: el carro real arranca con clutch paddles. |
-| `neo` | Simagic GT Neo (levas de cambio + clutch paddles) | GT3, GTE, GT2 y prototipos. |
+| `gt3` | CSL McLaren GT3 (levas de cambio + clutch paddles) | GT4/GT1/copas/TCR, y con override `w: "gt3"` los prototipos con un aro real sencillo (LMP3, Radical SR8, Dallara EXP, Daytona Prototypes, LMP 2005), aunque cambien con palanca secuencial. |
+| `neo` | Simagic GT Neo (levas de cambio + clutch paddles) | GT3, GTE, GT2 y prototipos con aro real cargado de mandos (LMDh, Hypercar, LMP1 híbrido, LMP2, HPD ARX-01c, Radical SR10). Decide por los mandos del aro real, no por la época. |
 | `formula` | Formula 2.5X (levas de cambio, embrague y 2 extra) | Monoplazas. |
 | `podium` | Podium 330mm flat bottom (levas, sin clutch paddles) | Carros de calle/superdeportivos con DCT/PDK donde el embrague real es 100% automático. |
 
