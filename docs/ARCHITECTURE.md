@@ -102,7 +102,7 @@ volantes pequeños por fidelidad histórica, etc).
 
 | Código | Significado | Efecto en la recomendación |
 |---|---|---|
-| `L` | Levas (paddle shift) | Aro con levas (`gt3`, `neo`, `formula` o `podium` según categoría). |
+| `L` | Levas (paddle shift) | Aro con levas (`gt3`, `neo`, `formula` o `flat` según categoría). |
 | `S` | Secuencial por palanca | Palanca Fanatec en modo secuencial. |
 | `H` | Manual en H | Palanca en H + pedal de embrague VRS. |
 | `HD` | Manual en H, patrón *dogleg* | Igual que `H`, pero con nota aclarando que la 1ª va abajo-izquierda. |
@@ -120,7 +120,7 @@ gt3: { label: "GT3", w: "neo", b: "gt3" },
 ```
 
 Los valores válidos de `w` son las claves de `WHEELS`: `"redondo"`, `"gt3"`,
-`"neo"`, `"formula"`, `"podium"`. Los de `b` son las claves de `BRAKES`.
+`"neo"`, `"formula"`, `"flat"`. Los de `b` son las claves de `BRAKES`.
 
 `BRAKES` agrupa los frenos **por tipo de asistencia (boost)**, no por color
 de resorte: un carro de calle con servo de vacío y un carro de copa sin
@@ -152,7 +152,7 @@ Resume la lógica de negocio de toda la app:
    `kg = car.kg || brake.kg`.
 3. Arma la lista de `notas`: empieza con `car.notas` y le agrega notas
    automáticas para casos conocidos (salida con levas de embrague en
-   Formula/GT3, ausencia de embrague en el aro `podium`, ausencia de levas
+   Formula/GT3, ausencia de embrague en el aro `flat`, ausencia de levas
    en el aro `redondo` para autos de palanca en H).
 
 Si necesitás cambiar **qué aro/perfil de freno corresponde a qué categoría**,
@@ -312,7 +312,7 @@ final de `gearboxOf`).
 
    ```js
    c("Nombre del carro", "gt3", 2024, "L", "Descripción.", {
-     w: "podium", b: "turismo",
+     w: "flat", b: "turismo",
      notas: ["Nota puntual de este carro."],
    }),
    ```
