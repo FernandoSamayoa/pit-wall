@@ -29,10 +29,10 @@ Cada categoría define el default de volante (`w`) y perfil de freno (`b`). El c
 | `gt2` | GT2 | neo | gte |
 | `gt1` | GT1 / clásicos GT | gt3 | gte |
 | `copa` | Copas monomarca | gt3 | gt3 |
-| `tcr` | TCR / Turismos | gt3 | turismo |
+| `tcr` | TCR / Turismos | flat | turismo |
 | `supercars` | Supercars / Stock Car | redondo | supercars |
 | `calle` | Calle | redondo | calle |
-| `hiper` | Superdeportivos | podium | hiper |
+| `hiper` | Superdeportivos | flat | hiper |
 | `clasico` | Clásicos | redondo | clasicoCalle |
 | `rally` | Rally / Rallycross | redondo | rally |
 | `nascar` | NASCAR / Óvalo | redondo | oval |
@@ -59,12 +59,12 @@ Elige por cómo cambia el **carro real**:
 | Clave | Aro | Cuándo |
 |---|---|---|
 | `redondo` | Redondo 332mm + Button Rally Module (sin levas) | Todo carro que cambie con palanca o no tenga cambios: clásicos, rally, óvalo, tierra. El embrague va en el pedal. |
-| `gt3` | CSL McLaren GT3 (levas de cambio + clutch paddles) | GT4/GT1/copas/TCR, y con override `w: "gt3"` los prototipos con un aro real sencillo (LMP3, Radical SR8, Dallara EXP, Daytona Prototypes, LMP 2005), aunque cambien con palanca secuencial, y los GT con aro sencillo o emparentado con el McLaren (MP4-12C GT3, Audi R8 LMS GT2). |
+| `gt3` | CSL McLaren GT3 (levas de cambio + clutch paddles) | GT4/GT1/copas, y con override `w: "gt3"` los prototipos con un aro real sencillo (LMP3, Radical SR8, Dallara EXP, Daytona Prototypes, LMP 2005), aunque cambien con palanca secuencial, y los GT con aro sencillo o emparentado con el McLaren (MP4-12C GT3, Audi R8 LMS GT2). |
 | `neo` | Simagic GT Neo (levas de cambio + clutch paddles) | GT3, GTE, GT2 y prototipos con aro real cargado de mandos (LMDh, Hypercar, LMP1 híbrido, LMP2, HPD ARX-01c, Radical SR10). Decide por los mandos del aro real, no por la época; en GT2 los mandos mandan incluso si la caja es de doble embrague (911 GT2 RS Clubsport, 935: `neo`). |
 | `formula` | Formula 2.5X (levas de cambio, embrague y 2 extra) | Monoplazas. |
-| `podium` | Podium 330mm flat bottom (levas, sin clutch paddles) | Carros de calle/superdeportivos con DCT/PDK donde el embrague real es 100% automático. |
+| `flat` | Flat Bottom (levas, sin clutch paddles) | Carros de calle/superdeportivos con DCT/PDK donde el embrague real es 100% automático, y TCR de levas (default de `tcr`): su aro real es casi redondo, con levas de cambio, y el embrague va al pedal para arrancar. Los TCR/turismos de palanca secuencial o en H llevan override `w: "redondo"` (Clio V Cup, RS 3 LMS Gen1, CTS-V, Kia Optima, copas de AMS2). |
 
-Caso especial recurrente: un carro de calle con DSG/PDK y volante redondo real → `podium` es el compromiso (el redondo no tiene levas); deja una nota explicándolo (ver VW Jetta TDI Cup).
+Caso especial recurrente: un carro de calle con DSG/PDK y volante redondo real → `flat` es el compromiso (el redondo no tiene levas); deja una nota explicándolo (ver VW Jetta TDI Cup).
 
 ## 4. Perfiles de freno (`b` / `BRAKES`)
 
@@ -116,13 +116,13 @@ El override existe para cuando **el carro real contradice el default de su categ
 c("Lotus 79", "clasico", 1978, "H", "…", { b: "raceNoServo", notas: ["…"] }),
 
 // Copa que conserva ABS de calle: turismo, no gt3
-c("BMW M2 CS Racing", "copa", 2020, "L", "…", { b: "turismo", s: "azul", w: "podium" }),
+c("BMW M2 CS Racing", "copa", 2020, "L", "…", { b: "turismo", s: "azul", w: "flat" }),
 
 // Copa ligera sin servo: ligero, no gt3
 c("Global Mazda MX-5 Cup", "copa", 2025, "S", "…", { w: "redondo", s: "azul", b: "ligero", notas: ["…"] }),
 
 // Carro de calle extremo con servo+ABS: hiper, no calle
-c("Porsche 911 GT3 RS (992)", "calle", 2022, "L", "…", { b: "hiper", w: "podium" }),
+c("Porsche 911 GT3 RS (992)", "calle", 2022, "L", "…", { b: "hiper", w: "flat" }),
 
 // Fórmula junior sin downforce serio
 c("FIA F4", "formula", 2016, "L", "…", { b: "formulaJunior" }),
