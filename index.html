@@ -48,12 +48,13 @@
     .pw-h1 { font-family: var(--cond); font-weight: 700; font-size: var(--fs-2xl); letter-spacing: 5px; margin: 0; line-height: 1; }
     .pw-sub { color: var(--text-3); font-size: var(--fs-xs); margin: 5px 0 0; }
     .pw-actions { display: flex; gap: 8px; }
-    .pw-tabs { order: 3; width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
+    .pw-tabs { order: 3; width: 100%; display: grid; grid-template-columns: repeat(var(--n-sims, 4), minmax(0, 1fr)); gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); }
     .pw-tab { border: 0; background: transparent; border-radius: 7px; padding: 7px 4px 6px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 1px; color: var(--text-2); transition: background .15s, color .15s; }
     .pw-tab:hover { background: var(--hover); color: var(--text); }
     .pw-tab[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
     .pw-tab b { font-family: var(--cond); font-size: var(--fs-lg); font-weight: 700; letter-spacing: .5px; white-space: nowrap; }
     .pw-tab small { font-size: var(--fs-xs); opacity: .85; white-space: nowrap; }
+    @media (max-width: 440px) { .pw-tab { padding-inline: 2px; } .pw-tab b { font-size: var(--fs-md); letter-spacing: 0; } }
 
     /* ---- Botones ---- */
     .pw-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 36px; padding: 0 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; color: var(--text-2); font-size: var(--fs-sm); white-space: nowrap; cursor: pointer; flex-shrink: 0; transition: background .15s, border-color .15s, color .15s; }
@@ -214,7 +215,7 @@
     @media (min-width: 1000px) {
       .pw-root { height: 100vh; height: 100dvh; min-height: 0; display: flex; flex-direction: column; padding-bottom: 0; }
       .pw-header { flex-wrap: nowrap; padding-bottom: 14px; }
-      .pw-tabs { order: 0; width: auto; grid-template-columns: repeat(4, 124px); }
+      .pw-tabs { order: 0; width: auto; grid-template-columns: repeat(var(--n-sims, 4), 116px); }
       .pw-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 20px; }
       .pw-list, .pw-detail { overflow-y: auto; min-height: 0; padding-bottom: 28px; }
       .pw-list { padding-right: 6px; }
@@ -740,7 +741,6 @@
       // ---------- FÓRMULA / PROTO ----------
       c("Ferrari F2004", "formula", 2004, "L", "El F1 V10 más icónico de la historia. 19.000 rpm."),
       c("Ferrari SF-25", "formula", 2025, "L", "El F1 actual de Ferrari, con libreas de Miami, Canadá e Italia."),
-      c("Formula Mazda (Mod)", "formula", 1984, "S", "Monoplaza de club de Norteamérica, sobre todo en la clase Formula Mazda del SCCA: chasis tubular, alerones delantero y trasero y el rotativo Mazda de 1.3 litros (13B) sellado, de unos 180 CV, girando hasta cerca de 8.500 rpm. Pesa poco y tiene carga aerodinámica real, pero sin ayudas: el carro tiende al sobreviraje natural y premia dosificar el gas a la salida. Es un mod de la comunidad (versión 1.01 de mmaggio), no contenido oficial de Kunos; en el mod lleva caja secuencial de 6 y tracción trasera.", { b: "formulaJunior", notas: ["Mod: el que existe está publicado para Assetto Corsa original y requiere Custom Shaders Patch.", "Secuencial de 6: palanca Fanatec en modo secuencial o levas del Formula 2.5X, las dos funcionan. Sin servo ni ABS: resorte rojo como las fórmulas junior.", "Año aproximado: el mod no indica el año del modelo y 1984 es una referencia de la época de la clase, no un dato confirmado."] }),
       c("Dallara EXP", "proto", 2021, "L", "Track car tipo prototipo de Dallara: carga real y levas.", { w: "gt3" }),
     ];
 
@@ -765,6 +765,11 @@
       c("Volkswagen Polo GTI R5", "rally", 2018, "S", "El R5 de Volkswagen Motorsport: 1.6 turbo de unos 270 CV, AWD y secuencial de 5 con palanca."),
       c("Peugeot 206 WRC", "rally", 1999, "S", "El World Rally Car que le dio a Peugeot tres títulos de constructores seguidos (2000-2002): 2.0 turbo de unos 300 CV, AWD y secuencial de 6."),
       c("Audi quattro Gr.4", "rally", 1980, "H", "El quattro original que llevó la tracción total al mundial: 5 cilindros turbo de 2.1 litros, unos 300 CV y caja manual en H de 5."),
+    ];
+
+    // Assetto Corsa original (2014). Aquí solo van mods de la comunidad: el nombre lleva "(Mod)".
+    const ASSETTO = [
+      c("Formula Mazda (Mod)", "formula", 1984, "H", "Monoplaza de club de Norteamérica, sobre todo de la clase Formula Mazda del SCCA: chasis tubular, alerones delantero y trasero y el rotativo Mazda de 1.3 litros (13B) sellado, de unos 180 CV, girando hasta cerca de 8.500 rpm. Pesa poco y tiene algo de carga aerodinámica, pero ninguna ayuda: tiende al sobreviraje y premia dosificar el gas a la salida. El real cambia con palanca en H sobre una caja de garras de competición, no con levas. Es un mod de la comunidad (versión 1.01 de mmaggio) y requiere Custom Shaders Patch.", { b: "formulaJunior", w: "redondo", notas: ["Caja de garras en H: al subir basta con levantar el gas, sin embrague; al bajar, punta-tacón o embrague. Pilotos del Formula Mazda real recomiendan bajar marcha por marcha para igualar revoluciones y cuidar los dientes.", "Patrón de la palanca sin confirmar: la 1ª comparte selector con la reversa; revisa en el mod si queda abajo a la izquierda (dogleg).", "Aro redondo como en el Ray FF1600: el carro cambia con palanca, así que las levas del Formula 2.5X no hacen falta.", "Año aproximado: el mod no indica el año del modelo."] }),
     ];
 
     const AMS2 = [
@@ -1295,6 +1300,7 @@
       { k: "ir", name: "iRacing", v: "2027 S1", data: IRACING },
       { k: "ac", name: "AC EVO", v: "v0.10", data: ACEVO },
       { k: "acr", name: "AC Rally", v: "v0.7", data: ACRALLY },
+      { k: "ac1", name: "AC", v: "v1.16.4", data: ASSETTO },
       { k: "ams", name: "AMS2", v: "v1.6.9", data: AMS2 },
     ];
 
@@ -1883,7 +1889,7 @@
               </p>
             </div>
 
-            <div className="pw-tabs" role="tablist" aria-label="Simulador" onKeyDown={(e) => {
+            <div className="pw-tabs" style={{ "--n-sims": SIMS.length }} role="tablist" aria-label="Simulador" onKeyDown={(e) => {
               const i = SIMS.findIndex((x) => x.k === sim);
               const j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: SIMS.length - 1 }[e.key];
               if (j === undefined) return;

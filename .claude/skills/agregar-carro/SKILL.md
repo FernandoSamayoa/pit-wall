@@ -20,7 +20,7 @@ Si el contenido nuevo viene con una versión o temporada nueva del simulador (p.
 
 ### 1. Identifica simulador y carro
 
-Los arrays son `IRACING`, `ACEVO`, `ACRALLY` y `AMS2` en `index.html`. Si el usuario no dijo el simulador, dedúcelo del contexto (p. ej. un carro de rally clásico suele ir a AC Rally) o pregunta. Antes de agregar, busca el nombre en el archivo: puede que el carro ya exista o que esté agrupado dentro de un pack (AMS2 agrupa clases enteras en una sola entrada, como "GT3 Gen2 (...)").
+Los arrays son `IRACING`, `ACEVO`, `ACRALLY`, `ASSETTO` (Assetto Corsa original, solo mods: nombre con "(Mod)") y `AMS2` en `index.html`. Si el usuario no dijo el simulador, dedúcelo del contexto (p. ej. un carro de rally clásico suele ir a AC Rally) o pregunta. Antes de agregar, busca el nombre en el archivo: puede que el carro ya exista o que esté agrupado dentro de un pack (AMS2 agrupa clases enteras en una sola entrada, como "GT3 Gen2 (...)").
 
 ### 2. Investiga el carro real
 
