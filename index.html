@@ -1445,6 +1445,7 @@
     }
 
     const WHEEL_LABELS = { redondo: "Circular", gt3: "GT", neo: "GT Neo", formula: "Formula", flat: "Flat Bottom" };
+    const WHEEL_ORDER = ["redondo", "gt3", "neo", "formula", "flat"];
 
     // Simuladores/pestañas: única fuente de nombre, versión y catálogo
     // (la usan las pestañas, el pie de la lista y el historial del navegador).
@@ -1574,6 +1575,7 @@
       const [sim, setSim] = useState(inicial ? inicial.sim : "ir");
       const [cat, setCat] = useState("todas");
       const [trans, setTrans] = useState("todas");
+      const [wheel, setWheel] = useState("todas");
       const [spring, setSpring] = useState("todas");
       const [tie, setTie] = useState("todas");
       const [pre, setPre] = useState("todas");
@@ -1801,7 +1803,7 @@
         if (k === sim) return;
         if (sel) closeCar();
         listScroll.current = 0;
-        setSim(k); setCat("todas"); setTrans("todas"); setSpring("todas"); setTie("todas"); setPre("todas");
+        setSim(k); setCat("todas"); setWheel("todas"); setTrans("todas"); setSpring("todas"); setTie("todas"); setPre("todas");
         if (listRef.current) listRef.current.scrollTop = 0;
       };
 
@@ -1930,12 +1932,13 @@
         return data
           .filter((x) =>
             (cat === "todas" || x.cat === cat) &&
+            (wheel === "todas" || (x.w || CATS[x.cat].w) === wheel) &&
             (trans === "todas" || TRANS_GROUPS[trans](x.t)) &&
             (spring === "todas" || springOf(x) === spring) &&
             tieOk(x, tie) && preOk(x, pre) && setupOk(x) &&
             (!ql || x.n.toLowerCase().includes(ql)))
           .sort((a, b) => a.n.localeCompare(b.n));
-      }, [sim, cat, trans, spring, tie, pre, q, miSetup, miSetupActivo]);
+      }, [sim, cat, wheel, trans, spring, tie, pre, q, miSetup, miSetupActivo]);
 
       const rec = sel ? recomendar(sel) : null;
 
@@ -1947,6 +1950,11 @@
           key: "cat", label: "Categoría", value: cat, set: setCat,
           opts: [{ v: "todas", txt: "Todas" },
                  ...cats.map((k) => ({ v: k, txt: CATS[k].label }))],
+        },
+        {
+          key: "wheel", label: "Volante", value: wheel, set: setWheel,
+          opts: [{ v: "todas", txt: "Cualquiera" },
+                 ...WHEEL_ORDER.map((w) => ({ v: w, txt: WHEEL_LABELS[w], short: `Volante ${WHEEL_LABELS[w]}` }))],
         },
         {
           key: "trans", label: "Cambio", value: trans, set: setTrans,
@@ -1974,7 +1982,7 @@
       const filtrosActivos = GRUPOS_FILTRO.filter((g) => g.value !== "todas");
       const totalFiltros = filtrosActivos.length + (miSetupActivo ? 1 : 0);
       const limpiarFiltros = () => {
-        setCat("todas"); setTrans("todas"); setSpring("todas"); setTie("todas"); setPre("todas");
+        setCat("todas"); setWheel("todas"); setTrans("todas"); setSpring("todas"); setTie("todas"); setPre("todas");
         setMiSetupOn(false);
       };
       const resumenSetup = [
@@ -2257,7 +2265,7 @@
                   <div className="pw-card">
                     <h3 className="pw-chead">Por qué este volante</h3>
                     <div className="pw-wheels">
-                      {["redondo", "gt3", "neo", "formula", "flat"].map((w) => (
+                      {WHEEL_ORDER.map((w) => (
                         <div key={w} className={"pw-wheel" + (rec.wheelKey === w ? " on" : "")}>
                           <WheelIcon tipo={w} activo={rec.wheelKey === w} />
                           <div style={{ marginTop: 3 }}>{WHEEL_LABELS[w]}</div>
