@@ -9,6 +9,7 @@ la palanca y qué resorte de freno usar**, para los catálogos de:
 - Assetto Corsa EVO
 - Assetto Corsa EVO — Rally
 - Automobilista 2 (AMS2)
+- Euro Truck Simulator 2 (ETS2)
 
 No hay backend de "recomendación": todo es un conjunto de reglas fijas que
 corren en el navegador sobre datos de carros hardcodeados en el propio HTML.
@@ -61,7 +62,7 @@ función serverless.
 ## Cómo funciona, a alto nivel
 
 1. El usuario elige el simulador en las pestañas de arriba (`iRacing`,
-   `AC EVO`, `AC Rally`, `AMS2`).
+   `AC EVO`, `AC Rally`, `AMS2`, `ETS2`).
 2. Busca o filtra el carro (por categoría, tipo de cambio o resorte). En
    "Mi setup" puede guardar el resorte, tie-rod y preload que tiene montados
    ahora y filtrar con un toque los carros (de cualquier simulador) que
