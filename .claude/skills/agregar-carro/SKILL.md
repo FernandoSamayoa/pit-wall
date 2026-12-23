@@ -1,7 +1,7 @@
 ---
 name: agregar-carro
 model: sonnet
-description: Agrega vehículos al catálogo de Pit Wall (index.html) con la configuración de rig más realista, investigando el carro real y mapeándolo al modelo de datos de la app. Usa este skill SIEMPRE que el usuario pida agregar, añadir, meter o actualizar un carro, vehículo o auto en iRacing, AC EVO, AC Rally o AMS2; cuando pregunte qué volante, resorte, perfil de freno, tie-rod, preload o transmisión le corresponde a un carro; o cuando mencione contenido nuevo de un simulador (nueva temporada, DLC, update de lista) que haya que reflejar en el catálogo.
+description: Agrega vehículos al catálogo de Pit Wall (index.html) con la configuración de rig más realista, investigando el carro real y mapeándolo al modelo de datos de la app. Usa este skill SIEMPRE que el usuario pida agregar, añadir, meter o actualizar un carro, vehículo o auto en iRacing, AC EVO, AC Rally o AMS2, o un camión en Euro Truck Simulator 2 (ETS2); cuando pregunte qué volante, resorte, perfil de freno, tie-rod, preload o transmisión le corresponde a un carro; o cuando mencione contenido nuevo de un simulador (nueva temporada, DLC, update de lista) que haya que reflejar en el catálogo.
 ---
 
 # Agregar un vehículo a Pit Wall
@@ -20,7 +20,7 @@ Si el contenido nuevo viene con una versión o temporada nueva del simulador (p.
 
 ### 1. Identifica simulador y carro
 
-Los arrays son `IRACING`, `ACEVO`, `ACRALLY`, `ASSETTO` (Assetto Corsa original: carros de Kunos con todos los DLC, más mods con "(Mod)" en el nombre) y `AMS2` en `index.html`. Si el usuario no dijo el simulador, dedúcelo del contexto (p. ej. un carro de rally clásico suele ir a AC Rally) o pregunta. Antes de agregar, busca el nombre en el archivo: puede que el carro ya exista o que esté agrupado dentro de un pack (AMS2 agrupa clases enteras en una sola entrada, como "GT3 Gen2 (...)").
+Los arrays son `IRACING`, `ACEVO`, `ACRALLY`, `ASSETTO` (Assetto Corsa original: carros de Kunos con todos los DLC, más mods con "(Mod)" en el nombre), `AMS2` y `ETS2` (Euro Truck Simulator 2) en `index.html`. Si el usuario no dijo el simulador, dedúcelo del contexto (p. ej. un carro de rally clásico suele ir a AC Rally) o pregunta. Antes de agregar, busca el nombre en el archivo: puede que el carro ya exista o que esté agrupado dentro de un pack (AMS2 agrupa clases enteras en una sola entrada, como "GT3 Gen2 (...)").
 
 ### 2. Investiga el carro real
 
@@ -36,7 +36,7 @@ Empieza por la página oficial del carro en el simulador (un WebFetch): suele tr
 Lee solo las secciones de `references/modelo-datos.md` que necesites (el árbol de freno, §4, casi siempre; §6 `GB_MAP` solo para iRacing). Tiene las tablas completas de categorías (`CATS`), códigos de transmisión, volantes (`WHEELS`) y el árbol de decisión del perfil de freno (`BRAKES`), con ejemplos reales del catálogo. Elige:
 
 - `cat`: la categoría de `CATS` (define defaults de volante y freno).
-- `t`: código de transmisión (`L`/`S`/`H`/`HD`/`N`/`A`).
+- `t`: código de transmisión (`L`/`S`/`H`/`HD`/`N`/`A`/`AM`).
 - Overrides `w` (volante), `b` (perfil de freno), `s` (resorte) **solo si el default de la categoría no es realista para este carro** — la mayoría de los carros no necesitan ninguno. Si dudas entre dos perfiles de freno, decide por la asistencia real (¿servo? ¿ABS?) y deja una nota explicando el matiz.
 
 ### 4. Escribe la entrada

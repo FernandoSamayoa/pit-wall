@@ -108,6 +108,7 @@ volantes pequeños por fidelidad histórica, etc).
 | `HD` | Manual en H, patrón *dogleg* | Igual que `H`, pero con nota aclarando que la 1ª va abajo-izquierda. |
 | `N` | Sin cambios (directo o marcha única) | Ni palanca ni levas. |
 | `A` | Automático | Tratado igual que `L` para el aro (levas opcionales). |
+| `AM` | Automatizada sin pedal de embrague ni levas (camiones) | Aro redondo; cambio automático del juego o palanca en secuencial. |
 
 ## 3. Categorías (`CATS`) y perfiles de freno (`BRAKES`)
 
@@ -135,7 +136,7 @@ gt3: {
 },
 ```
 
-Los perfiles actuales, de menor a mayor fuerza: `dirt`, `oval`, `offroad`,
+Los perfiles actuales, de menor a mayor fuerza: `dirt`, `camion`, `oval`, `offroad`,
 `hiper`, `clasicoCalle`, `turismo`, `ligero`, `calle`, `rally` (todos azul)
 y `formulaJunior`, `gt4`, `raceNoServo`, `gt3`, `gte`, `supercars`, `proto`,
 `formula` (todos rojo). **Todos los carros de rally comparten el perfil
@@ -347,6 +348,9 @@ salvo que los sobreescriban individualmente.
    ```js
    { k: "rf2", name: "rFactor 2", v: "vX.Y", data: RFACTOR2 },
    ```
+
+   El campo opcional `unidad` cambia la palabra "carros" del buscador y del
+   conteo (ETS2 usa `"camiones"`).
 
    Para actualizar la versión de un simulador existente, cambiá su `v` ahí
    mismo.

@@ -38,6 +38,8 @@ Cada categoría define el default de volante (`w`) y perfil de freno (`b`). El c
 | `nascar` | NASCAR / Óvalo | redondo | oval |
 | `dirt` | Dirt Oval | redondo | dirt |
 | `offroad` | Off-Road | redondo | offroad |
+| `camion` | Camiones | redondo | camion |
+| `camionEv` | Camiones eléctricos | redondo | camion |
 
 **Todos los carros de rally van a `cat: "rally"`** sin importar la era: comparten el perfil de freno `rally`, separado del de calle a propósito.
 
@@ -53,6 +55,7 @@ Elige por cómo cambia el **carro real**:
 | `HD` | H con patrón dogleg (1ª abajo-izquierda) | 190E Evo II, Countach, Stratos |
 | `N` | Sin cambios: transmisión directa, marcha única o eléctrico | Sprint cars, karts sin caja, EVs |
 | `A` | Automático con opción manual | Camionetas off-road Pro 2/Pro 4 |
+| `AM` | Caja automatizada sin pedal de embrague ni levas | Camiones de ETS2 modernos y eléctricos. Si el camión real se vendía con caja manual, va `H` con una nota |
 
 ## 3. Volantes (`w` / `WHEELS`)
 
@@ -70,6 +73,7 @@ Caso especial recurrente: un carro de calle con DSG/PDK y volante redondo real �
 
 El perfil se decide por **tipo de asistencia**, con este árbol de preguntas sobre el carro real:
 
+0. **¿Es un camión con freno de aire?** → `camion` (kg estimados, sin fuente).
 1. **¿Es de rally/rallycross?** → `rally` (siempre, sin importar era ni potencia).
 2. **¿Corre en óvalo de asfalto / tierra / off-road?** → `oval` / `dirt` / `offroad`.
 3. **¿Conserva servo (booster)?**
@@ -96,6 +100,7 @@ Tabla completa (resorte / tie-rod / preload / kg):
 | `oval` | Azul | Corta | 0 | 45–60 |
 | `dirt` | Azul | Corta | 0 | 35–50 |
 | `offroad` | Azul | Corta | 0 | 50–65 |
+| `camion` | Azul | Corta | 0 | 40–55 |
 | `formulaJunior` | Rojo | Corta | 0 | 75–100 |
 | `gt4` | Rojo | Corta | 0 a leve | 75–100 |
 | `raceNoServo` | Rojo | Stock | 0 a leve | 85–110 |
@@ -105,7 +110,7 @@ Tabla completa (resorte / tie-rod / preload / kg):
 | `proto` | Rojo | Larga | Moderado | 100–130 |
 | `formula` | Rojo | Larga | Moderado | 110–140 |
 
-Si un carro nuevo no encaja en ningún perfil, propónle al usuario agregar un perfil a `BRAKES` en vez de forzar uno — pero es raro: 17 perfiles cubren casi todo.
+Si un carro nuevo no encaja en ningún perfil, propónle al usuario agregar un perfil a `BRAKES` en vez de forzar uno — pero es raro: 18 perfiles cubren casi todo.
 
 ## 5. Overrides y ejemplos reales
 

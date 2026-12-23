@@ -55,6 +55,7 @@
     .pw-tab b { font-family: var(--cond); font-size: var(--fs-lg); font-weight: 700; letter-spacing: .5px; white-space: nowrap; }
     .pw-tab small { font-size: var(--fs-xs); opacity: .85; white-space: nowrap; }
     @media (max-width: 440px) { .pw-tab { padding-inline: 2px; } .pw-tab b { font-size: var(--fs-md); letter-spacing: 0; } }
+    @media (max-width: 360px) { .pw-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
     /* ---- Botones ---- */
     .pw-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 36px; padding: 0 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; color: var(--text-2); font-size: var(--fs-sm); white-space: nowrap; cursor: pointer; flex-shrink: 0; transition: background .15s, border-color .15s, color .15s; }
@@ -215,7 +216,8 @@
     @media (min-width: 1000px) {
       .pw-root { height: 100vh; height: 100dvh; min-height: 0; display: flex; flex-direction: column; padding-bottom: 0; }
       .pw-header { flex-wrap: nowrap; padding-bottom: 14px; }
-      .pw-tabs { order: 0; width: auto; grid-template-columns: repeat(var(--n-sims, 4), 116px); }
+      .pw-tabs { order: 0; width: auto; flex: 0 1 calc(var(--n-sims, 4) * 120px + 6px); }
+      .pw-brand { flex-shrink: 0; }
       .pw-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: 20px; }
       .pw-list, .pw-detail { overflow-y: auto; min-height: 0; padding-bottom: 28px; }
       .pw-list { padding-right: 6px; }
@@ -227,6 +229,7 @@
       .pw-empty .pw-title { color: var(--text); margin-bottom: 6px; }
       .pw-empty p { margin: 0; max-width: 340px; }
     }
+    @media (min-width: 1000px) and (max-width: 1340px) { .pw-hide-sm { display: none; } }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
   </style>
   <script>
@@ -473,6 +476,8 @@
       nascar:    { label: "NASCAR / Óvalo", w: "redondo", b: "oval" },
       dirt:      { label: "Dirt Oval",      w: "redondo", b: "dirt" },
       offroad:   { label: "Off-Road",       w: "redondo", b: "offroad" },
+      camion:    { label: "Camiones",       w: "redondo", b: "camion" },
+      camionEv:  { label: "Camiones eléctricos", w: "redondo", b: "camion" },
     };
 
     const c = (n, cat, y, t, i, o) => ({ n, cat, y, t, i, ...(o || {}) });
@@ -995,6 +1000,50 @@
       c("Karts (Rental / GX390 / Race / Superkart 125 Shifter)", "calle", 2020, "N", "Del rental al Superkart de 250 km/h.", { b: "ligero", notas: ["El Shifter/Superkart cambia con palanca secuencial; el resto no tiene cambios.", "Aro redondo y brazos firmes: el kart es el FFB más violento del juego."] }),
     ];
 
+    // Euro Truck Simulator 2: los camiones oficiales de SCS, sin mods. Van en H los que en la
+    // realidad se vendían con caja manual; el resto usa caja automatizada sin pedal de embrague (AM).
+    const ETS2 = [
+      // ---------- DAF ----------
+      c("DAF XF105", "camion", 2005, "H", "El DAF de largas distancias que ganó el International Truck of the Year 2007. En el juego va de 360 a 510 CV y está desde el lanzamiento de 2012; hoy se consigue en el concesionario de usados.", { notas: ["El real también se vendió con caja automatizada ZF AS Tronic: si prefieres manejar sin embrague, usa el cambio automático del juego."] }),
+      c("DAF XF Euro 6", "camion", 2013, "AM", "La evolución Euro 6 del XF105, con motores PACCAR de 370 a 530 CV en el juego. Llegó a ETS2 en 2014."),
+      c("DAF XF / XG / XG+ (Nueva Generación)", "camion", 2021, "AM", "La generación que estrenó las cabinas alargadas XG y XG+, International Truck of the Year 2022. En el juego va de 367 a 530 CV. La actualización 1.62 sumó las ediciones Emerald, Sapphire y 30 Years in Czechia del XG+."),
+      c("DAF XD", "camion", 2022, "AM", "El hermano de distribución de la Nueva Generación: cabina más baja y motores más pequeños, de 299 a 449 CV en el juego. International Truck of the Year 2023."),
+      c("DAF XF Electric", "camionEv", 2025, "AM", "Tractor eléctrico 4x2 con motor PACCAR EX-D2 y 525 kWh de baterías. El XD y el XF Electric ganaron juntos el International Truck of the Year 2026. Sus trabajos en el juego llegan hasta 350 km.", { notas: ["Eléctrico de trabajos rápidos (Quick Jobs): en el juego no se puede comprar."] }),
+
+      // ---------- IVECO ----------
+      c("Iveco Stralis", "camion", 2007, "H", "El Stralis clásico con motores Cursor, de 310 a 560 CV en el juego. Está desde el lanzamiento de 2012 y hoy se consigue en el concesionario de usados.", { notas: ["El real ofrecía una ZF manual de 16 marchas o la automatizada EuroTronic: si prefieres manejar sin embrague, usa el cambio automático del juego."] }),
+      c("Iveco Stralis Hi-Way", "camion", 2012, "AM", "La renovación del Stralis, International Truck of the Year 2013. De 310 a 560 CV en el juego, con caja automatizada EuroTronic en el real."),
+      c("Iveco S-Way", "camion", 2019, "AM", "El sucesor del Stralis, con cabina nueva y de 460 a 580 CV en el juego. Llegó a ETS2 en diciembre de 2024 y la actualización 1.62 le renovó los materiales del interior."),
+
+      // ---------- MAN ----------
+      c("MAN TGX Euro 5", "camion", 2007, "AM", "El primer TGX, International Truck of the Year 2008 junto al TGS. De 320 a 680 CV en el juego: el tope es el V8 de 3.000 Nm. Lleva caja automatizada TipMatic."),
+      c("MAN TGX Euro 6", "camion", 2016, "AM", "La puesta al día Euro 6 del TGX, de 330 a 640 CV en el juego. Llegó a ETS2 en febrero de 2019."),
+      c("MAN TGX (TG3)", "camion", 2020, "AM", "La generación actual del TGX, International Truck of the Year 2021. De 330 a 640 CV en el juego, donde está desde mayo de 2023."),
+
+      // ---------- MERCEDES-BENZ ----------
+      c("Mercedes-Benz Actros (MP3)", "camion", 2008, "AM", "El Actros de tercera generación, International Truck of the Year 2009 y pionero en traer la caja automatizada de serie. De 320 a 598 CV en el juego, con motores V6 y V8."),
+      c("Mercedes-Benz New Actros (MP4)", "camion", 2011, "AM", "Cuarta generación, International Truck of the Year 2012: cambió los motores en V por seis cilindros en línea. De 421 a 625 CV en el juego."),
+
+      // ---------- RENAULT ----------
+      c("Renault Magnum", "camion", 2009, "H", "El de la cabina de piso plano separada del motor; el Magnum original ganó el International Truck of the Year 1991. De 440 a 520 CV en el juego.", { notas: ["Desde 2009 el real traía de serie la automatizada Optidriver+ y la manual quedó como opción, salvo en el de 520 CV, que solo existió automatizado. Con ese motor, lo fiel es el cambio automático del juego."] }),
+      c("Renault Premium", "camion", 2009, "H", "El Renault de ruta ligero y sencillo, de 380 a 460 CV en el juego. Está desde el lanzamiento de 2012 y hoy se consigue en el concesionario de usados.", { notas: ["El real también se vendió con la automatizada Optidriver+: si prefieres manejar sin embrague, usa el cambio automático del juego."] }),
+      c("Renault T (+ T Evolution)", "camion", 2013, "AM", "Reemplazó al Magnum y al Premium, y ganó el International Truck of the Year 2015. De 380 a 520 CV en el juego, con caja automatizada Optidriver. El T Evolution es su actualización de 2021."),
+      c("Renault E-Tech T", "camionEv", 2023, "AM", "El T eléctrico: tres motores que suman 490 kW (666 CV). Fue el primer camión eléctrico de ETS2, en mayo de 2024. Sus trabajos llegan hasta 300 km.", { notas: ["Eléctrico de trabajos rápidos (Quick Jobs): en el juego no se puede comprar."] }),
+
+      // ---------- SCANIA ----------
+      c("Scania R (2009)", "camion", 2009, "H", "El Serie R clásico, International Truck of the Year 2010. En el juego llega hasta el V8 de 730 CV y 3.500 Nm. Se consigue en el concesionario de usados.", { notas: ["El real traía caja manual de serie y la automatizada Opticruise como opción: si prefieres manejar sin embrague, usa el cambio automático del juego."] }),
+      c("Scania Streamline", "camion", 2013, "AM", "El Serie R afinado en aerodinámica, con motores Euro 5 y Euro 6 de 360 a 730 CV en el juego."),
+      c("Scania R", "camion", 2016, "AM", "La nueva generación del Serie R, de 370 a 770 CV en el juego, con caja automatizada Opticruise de serie."),
+      c("Scania S", "camion", 2016, "AM", "El tope de gama de Scania y su primera cabina de piso totalmente plano. International Truck of the Year 2017. Comparte motores y Opticruise con el R."),
+      c("Scania S BEV", "camionEv", 2023, "AM", "El Serie S a batería, de 540 a 610 CV en el juego. Llegó a ETS2 en julio de 2024.", { notas: ["Eléctrico de trabajos rápidos (Quick Jobs): en el juego no se puede comprar."] }),
+
+      // ---------- VOLVO ----------
+      c("Volvo FH3", "camion", 2008, "H", "El FH de 2008, de 420 a 750 CV en el juego: arriba está el FH16. Está desde el lanzamiento de 2012 y hoy se consigue en el concesionario de usados.", { notas: ["El real ofrecía manual de 14 marchas o la automatizada I-Shift: si prefieres manejar sin embrague, usa el cambio automático del juego."] }),
+      c("Volvo FH4", "camion", 2012, "AM", "El FH rediseñado por completo en 2012, International Truck of the Year 2014. Hasta 750 CV en el juego, con caja automatizada I-Shift."),
+      c("Volvo FH5", "camion", 2020, "AM", "La renovación de 2020 del FH, de 420 a 750 CV en el juego. Llegó a ETS2 en diciembre de 2024, junto con el FH6."),
+      c("Volvo FH6 (+ Aero)", "camion", 2024, "AM", "El FH actual, con cabinas normales y Aero, y el motor D17 de hasta 780 CV: el más potente del catálogo. I-Shift de 12 marchas o 12+2. La actualización 1.61 le sumó la edición 100 Year."),
+    ];
+
     const GBS = {
       semiAuto: {
         t: "Secuencial semiautomático",
@@ -1083,7 +1132,7 @@
     const WHEELS = {
       redondo: {
         nombre: "Timón Redondo 332mm + Button Rally Module",
-        porque: "Aro continuo para cruzar las manos y sin levas: lo correcto en clásicos, rally, drift, óvalo, tierra y cualquier carro que cambies con palanca (H o secuencial) o que no tenga cambios.",
+        porque: "Aro continuo para cruzar las manos y sin levas: lo correcto en clásicos, rally, drift, óvalo, tierra y cualquier carro que cambies con palanca (H o secuencial) o que no tenga cambios. También en camiones, por su aro grande y redondo.",
       },
       gt3: {
         nombre: "CSL McLaren GT3",
@@ -1110,6 +1159,7 @@
       HD: { txt: "Palanca Fanatec en H (patrón dogleg) + embrague VRS", sub: "1ª abajo-izquierda: replica el patrón en tu cabeza aunque la palanca sea estándar." },
       N:  { txt: "Sin cambios", sub: "Transmisión directa o marcha única: ni palanca ni levas." },
       A:  { txt: "Automático (levas opcionales)", sub: "" },
+      AM: { txt: "Caja automatizada, sin pedal de embrague", sub: "Usa el cambio automático del juego. Si quieres elegir tú la marcha, pon la palanca Fanatec en modo secuencial." },
     };
 
     const SPRINGS = {
@@ -1208,6 +1258,11 @@
         s: "rojo", tie: "Larga", pre: "Moderado", kg: "110–140",
         porque: "Máxima deceleración (4–5 g): mínimo recorrido, carga casi inmediata desde el primer contacto.",
       },
+      camion: {
+        nombre: "Camión (freno de aire)",
+        s: "azul", tie: "Corta", pre: "0", kg: "40–55",
+        porque: "En un camión el pedal regula presión de aire, no empuja el líquido con tu fuerza: pide poca carga y mucha modulación. Además son sesiones largas, y un pedal duro cansa. El rango es un punto de partida estimado: ajústalo a tu gusto.",
+      },
     };
 
     function recomendar(car) {
@@ -1234,6 +1289,13 @@
       }
       if ((car.t === "H" || car.t === "HD") && wheelKey === "redondo")
         notas.push("El Button Rally Module no tiene levas de ningún tipo: el embrague va siempre en el pedal VRS, como debe ser en un manual.");
+      if (brakeId === "camion") {
+        if (car.t === "H")
+          notas.push("La caja real tiene más marchas que posiciones la palanca: asigna los dos botones de palanca del juego (Shifter Toggle 1 y 2) a splitter y rango, donde los alcances sin soltar el volante.");
+        notas.push("Intensidad de frenado en el juego: empieza en 50 %. Súbela si no paras a tiempo en los semáforos y bájala si se siente brusco.");
+        notas.push("Asigna el retarder y el freno motor a botones del volante: en bajadas úsalos primero y deja el pedal para terminar de parar.");
+        notas.push("Simulación de freno de aire: actívala si buscas realismo. Los tanques se vacían al frenar y, si se agotan, los frenos se bloquean.");
+      }
 
       return { wheel: WHEELS[wheelKey], wheelKey, spring: SPRINGS[springKey], springKey, brake, brakeId, shift, notas, kg };
     }
@@ -1456,13 +1518,15 @@
       { k: "acr", name: "AC Rally", v: "v0.7", data: ACRALLY },
       { k: "ac1", name: "AC", v: "v1.16.4", data: ASSETTO },
       { k: "ams", name: "AMS2", v: "v1.6.9", data: AMS2 },
+      { k: "ets", name: "ETS2", v: "v1.62", data: ETS2, unidad: "camiones" },
     ];
 
     // Versiones cortas del cambio: etiqueta de la fila y titular de la ficha
-    const TRANS_TAGS = { L: "Levas", A: "Auto", S: "Secuencial", H: "En H", HD: "H dogleg", N: "Directo" };
+    const TRANS_TAGS = { L: "Levas", A: "Auto", AM: "Auto", S: "Secuencial", H: "En H", HD: "H dogleg", N: "Directo" };
     const SHIFT_SHORT = {
       L: ["Levas", "Palanca aparcada"],
       A: ["Automático", "Levas opcionales"],
+      AM: ["Automático", "Sin levas ni embrague"],
       S: ["Palanca secuencial", "Sin embrague en marcha"],
       H: ["Palanca en H", "Con embrague VRS"],
       HD: ["Palanca en H · dogleg", "Con embrague VRS"],
@@ -1472,7 +1536,7 @@
     function ShiftIcon({ t }) {
       return (
         <svg width="40" height="40" viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          {(t === "L" || t === "A") && (
+          {(t === "L" || t === "A" || t === "AM") && (
             <g>
               <path d="M40 30 L22 24 Q12 50 22 76 L40 70 Z" />
               <path d="M60 30 L78 24 Q88 50 78 76 L60 70 Z" />
@@ -1892,6 +1956,7 @@
       };
 
       const simActual = SIMS.find((s) => s.k === sim);
+      const unidad = simActual.unidad || "carros";
       const data = simActual.data;
 
       const cats = useMemo(() => {
@@ -1903,6 +1968,7 @@
         levas: (t) => t === "L" || t === "A",
         sec: (t) => t === "S",
         h: (t) => t === "H" || t === "HD",
+        auto: (t) => t === "A" || t === "AM",
         sin: (t) => t === "N",
       };
 
@@ -1961,6 +2027,8 @@
           key: "trans", label: "Cambio", value: trans, set: setTrans,
           opts: [{ v: "todas", txt: "Cualquiera" }, { v: "levas", txt: "Levas" },
                  { v: "sec", txt: "Secuencial palanca" }, { v: "h", txt: "Palanca en H" },
+                 // Solo donde hay cajas automáticas (hoy, ETS2)
+                 ...(data.some((x) => TRANS_GROUPS.auto(x.t)) ? [{ v: "auto", txt: "Automático" }] : []),
                  { v: "sin", txt: "Sin cambios" }],
         },
         {
@@ -2092,7 +2160,7 @@
                       type="search"
                       enterKeyHint="search"
                       autoComplete="off"
-                      placeholder={`Buscar entre ${data.length} carros…`}
+                      placeholder={`Buscar entre ${data.length} ${unidad}…`}
                       value={q}
                       onChange={(e) => setQ(e.target.value)}
                       onKeyDown={(e) => { if (e.key === "Escape") { setQ(""); e.target.blur(); } }}
@@ -2142,7 +2210,7 @@
                   })}
                   {totalFiltros > 0 && <button onClick={limpiarFiltros} className="pw-link muted">limpiar</button>}
                   <span className="pw-count">
-                    {lista.length === data.length ? `${data.length} carros` : `${lista.length} de ${data.length}`}
+                    {lista.length === data.length ? `${data.length} ${unidad}` : `${lista.length} de ${data.length}`}
                   </span>
                 </div>
               </div>
@@ -2200,7 +2268,7 @@
                     })}
                 {lista.length === 0 && (
                   <div className="pw-none">
-                    Ningún carro coincide{q.trim() ? ` con “${q.trim()}”` : ""}.
+                    Sin {unidad} que coincidan{q.trim() ? ` con “${q.trim()}”` : ""}.
                     {(totalFiltros > 0 || q) && (
                       <div>
                         <button className="pw-link" onClick={() => { limpiarFiltros(); setQ(""); }}>Quitar búsqueda y filtros</button>
@@ -2222,7 +2290,7 @@
             <section className="pw-detail" ref={detailRef}>
               {sel && rec ? (
                 <div className="pw-detail-inner">
-                  <button onClick={closeCar} className="pw-link pw-back">← Lista de carros</button>
+                  <button onClick={closeCar} className="pw-link pw-back">← Lista de {unidad}</button>
                   <div className="pw-eyebrow">{CATS[sel.cat].label}, {sel.y}</div>
                   <h2 className="pw-title">{sel.n}</h2>
 
@@ -2358,7 +2426,7 @@
                   <div className="pw-flag" aria-hidden="true">
                     {Array.from({ length: 8 }).map((_, i) => <span key={i} />)}
                   </div>
-                  <div className="pw-title">Elige un carro</div>
+                  <div className="pw-title">Elige un {unidad === "camiones" ? "camión" : "carro"}</div>
                   <p>Te digo qué volante montar, cómo dejar la palanca y qué resorte de freno usar.</p>
                 </div>
               )}
