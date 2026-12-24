@@ -32,8 +32,9 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin === self.location.origin) {
-    // La config de Firebase siempre va a la red
-    if (url.pathname.startsWith("/api/")) return;
+    // La config de Firebase y el login de Google (/__/auth, /__/firebase)
+    // siempre van a la red: no se guardan en caché.
+    if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/__/")) return;
     if (req.mode === "navigate") {
       if (url.pathname === "/" || url.pathname === "/index.html") e.respondWith(paginaFresca(req));
       return;
