@@ -148,6 +148,21 @@
     .pw-wheels { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; max-width: 440px; margin-bottom: 10px; }
     .pw-wheel { text-align: center; padding: 8px 2px 6px; border: 1px solid transparent; border-radius: 8px; font-size: var(--fs-xs); line-height: 1.25; color: var(--text-3); }
     .pw-wheel.on { opacity: 1; background: var(--hover); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+    button.pw-wheel { background: none; font-family: inherit; cursor: pointer; }
+    button.pw-wheel:hover:not(.on) { background: var(--hover); color: var(--text-2); }
+    button.pw-wheel.on { background: var(--hover); cursor: default; }
+    .pw-wheel.codigo { border-style: dashed; border-color: var(--line-strong); }
+    .pw-corregido { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: var(--fs-sm); color: var(--text-2); margin-bottom: 8px; }
+    .pw-corregido .pw-link { padding: 0; }
+    .pw-hint-sm { font-size: var(--fs-xs); color: var(--text-3); margin-bottom: 8px; }
+    .pw-corr { color: var(--accent); }
+    .pw-vlist { list-style: none; margin: 0 0 14px; padding: 0; border-top: 1px solid var(--line); }
+    .pw-vlist li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: var(--fs-sm); color: var(--text-2); }
+    .pw-vlist .txt { flex: 1; min-width: 0; }
+    .pw-vlist .car { color: var(--text); }
+    .pw-vlist .est { font-size: var(--fs-xs); color: var(--text-3); }
+    .pw-vlist button { flex: none; width: 30px; height: 30px; border: 0; border-radius: 6px; background: none; color: var(--text-3); font-size: 18px; cursor: pointer; }
+    .pw-vlist button:hover { background: var(--hover); color: var(--text); }
     .pw-dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 14px; margin: 8px 0 0; font-size: var(--fs-md); line-height: 1.5; }
     .pw-dl dt { color: var(--text-3); }
     .pw-dl dd { margin: 0; color: var(--text-sub); }
@@ -400,7 +415,7 @@
     // Cada sección es un mapa clave → valor. Se sincroniza por diferencias:
     // "base" es la última versión confirmada por Firestore, y lo que difiera
     // entre la base y el estado local son cambios pendientes de subir.
-    const SYNC_KEYS = ["customKg", "tieMm", "preMm", "miSetup"];
+    const SYNC_KEYS = ["customKg", "tieMm", "preMm", "miSetup", "volantes"];
     const igual = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
     function normSync(d) {
@@ -410,7 +425,17 @@
         tieMm: d.tieMm || {},
         preMm: migrarPreMm(d.preMm || {}),
         miSetup: sanearSetup(d.miSetup || {}),
+        volantes: sanearVolantes(d.volantes || {}),
       };
+    }
+
+    // Correcciones de volante: "{sim}:{nombre}" → { w, antes, estado, t }.
+    // Se descarta lo que no tenga un aro válido.
+    function sanearVolantes(v) {
+      const out = {};
+      for (const [k, x] of Object.entries(v || {}))
+        if (x && typeof x === "object" && typeof x.w === "string" && /^[a-z0-9]+$/.test(x.w)) out[k] = x;
+      return out;
     }
 
     // { seccion: { clave: valor | null } }, null = la clave se borró en local
@@ -1290,9 +1315,12 @@
       },
     };
 
-    function recomendar(car) {
+    // volantes = correcciones del usuario (sección "volantes" de la sync)
+    function recomendar(car, volantes) {
       const meta = CATS[car.cat];
-      const wheelKey = car.w || meta.w;
+      const wheelCodigo = car.w || meta.w;
+      const ov = volanteOv(car, volantes);
+      const wheelKey = ov ? ov.w : wheelCodigo;
       const brakeId = car.b || meta.b;
       const brake = BRAKES[brakeId];
       const springKey = car.s || brake.s;
@@ -1322,7 +1350,7 @@
         notas.push("Simulación de freno de aire: actívala si buscas realismo. Los tanques se vacían al frenar y, si se agotan, los frenos se bloquean.");
       }
 
-      return { wheel: WHEELS[wheelKey], wheelKey, spring: SPRINGS[springKey], springKey, brake, brakeId, shift, notas, kg };
+      return { wheel: WHEELS[wheelKey], wheelKey, wheelCodigo, corregido: !!ov, spring: SPRINGS[springKey], springKey, brake, brakeId, shift, notas, kg };
     }
 
     function PressureBar({ range, color, marker }) {
@@ -1546,6 +1574,23 @@
       { k: "ets", name: "ETS2", v: "v1.62", data: ETS2, unidad: "camiones" },
     ];
 
+    // Sim de cada carro: la clave de una corrección es "{sim}:{nombre}"
+    // (los nombres no se repiten dentro de un mismo sim).
+    const SIM_DE = new Map();
+    SIMS.forEach((s) => s.data.forEach((c) => SIM_DE.set(c, s.k)));
+    const claveCarro = (car) => `${SIM_DE.get(car)}:${car.n}`;
+    const carroDeClave = (clave) => {
+      const i = clave.indexOf(":");
+      const s = SIMS.find((z) => z.k === clave.slice(0, i));
+      return s ? { sim: s, car: s.data.find((z) => z.n === clave.slice(i + 1)) || null } : { sim: null, car: null };
+    };
+    // Una corrección solo manda si es un aro válido y distinto del que dice el
+    // código: cuando el código ya la incluye, la app deja de usarla sola.
+    function volanteOv(car, volantes) {
+      const ov = volantes && volantes[claveCarro(car)];
+      return ov && WHEELS[ov.w] && ov.w !== (car.w || CATS[car.cat].w) ? ov : null;
+    }
+
     // Versiones cortas del cambio: etiqueta de la fila y titular de la ficha
     const TRANS_TAGS = { L: "Levas", A: "Auto", AM: "Auto", S: "Secuencial", H: "En H", HD: "H dogleg", N: "Directo" };
     const SHIFT_SHORT = {
@@ -1709,6 +1754,9 @@
       const [preDraft, setPreDraft] = useState({});
       // Setup actual del usuario ({ spring?, tie?, pre? }) y si la lista se
       // está filtrando por él. El filtro no se resetea al cambiar de sim.
+      const [volantes, setVolantes] = useState(() => {
+        try { return sanearVolantes(JSON.parse(localStorage.getItem("pitwall_volantes") || "{}")); } catch { return {}; }
+      });
       const [miSetup, setMiSetup] = useState(() => {
         try { return sanearSetup(JSON.parse(localStorage.getItem("pitwall_mi_setup") || "{}")); } catch { return {}; }
       });
@@ -1725,7 +1773,7 @@
       const fbReady = useRef(false);
       const baseRef = useRef(null);
       const localRef = useRef(null);
-      localRef.current = { customKg, tieMm, preMm, miSetup };
+      localRef.current = { customKg, tieMm, preMm, miSetup, volantes };
       const syncCodeRef = useRef(syncCode);
       syncCodeRef.current = syncCode;
       const syncIdRef = useRef(syncId);
@@ -1744,6 +1792,7 @@
         if (!igual(cur.tieMm, next.tieMm)) setTieMm(next.tieMm);
         if (!igual(cur.preMm, next.preMm)) setPreMm(next.preMm);
         if (!igual(cur.miSetup, next.miSetup)) setMiSetup(next.miSetup);
+        if (!igual(cur.volantes, next.volantes)) setVolantes(next.volantes);
       };
 
       // Sube solo lo que cambió respecto a la base, con merge: no pisa claves
@@ -1876,10 +1925,25 @@
         localStorage.setItem("pitwall_tie_mm", JSON.stringify(tieMm));
         localStorage.setItem("pitwall_pre_mm", JSON.stringify(preMm));
         localStorage.setItem("pitwall_mi_setup", JSON.stringify(miSetup));
+        localStorage.setItem("pitwall_volantes", JSON.stringify(volantes));
         if (!fbReady.current || !baseRef.current) return;
         clearTimeout(saveTimer.current);
         saveTimer.current = setTimeout(() => flushRef.current(), 800);
-      }, [customKg, tieMm, preMm, miSetup]);
+      }, [customKg, tieMm, preMm, miSetup, volantes]);
+
+      // Corregir el volante de un carro. Elegir el aro que dice el código
+      // borra la corrección.
+      const elegirVolante = (car, w) => {
+        const clave = claveCarro(car);
+        const codigo = car.w || CATS[car.cat].w;
+        setVolantes((v) => {
+          const n = { ...v };
+          if (w === codigo) delete n[clave];
+          else n[clave] = { w, antes: codigo, estado: "pendiente", t: Date.now() };
+          return n;
+        });
+      };
+      const quitarVolante = (clave) => setVolantes((v) => { const n = { ...v }; delete n[clave]; return n; });
 
       // Al pasar a segundo plano o cerrar (en iPhone casi nunca hay "unload"),
       // sube lo pendiente sin esperar el debounce
@@ -2086,15 +2150,15 @@
         return data
           .filter((x) =>
             (cat === "todas" || x.cat === cat) &&
-            (wheel === "todas" || (x.w || CATS[x.cat].w) === wheel) &&
+            (wheel === "todas" || recomendar(x, volantes).wheelKey === wheel) &&
             (trans === "todas" || TRANS_GROUPS[trans](x.t)) &&
             (spring === "todas" || springOf(x) === spring) &&
             tieOk(x, tie) && preOk(x, pre) && setupOk(x) &&
             (!ql || x.n.toLowerCase().includes(ql)))
           .sort((a, b) => a.n.localeCompare(b.n));
-      }, [sim, cat, wheel, trans, spring, tie, pre, q, miSetup, miSetupActivo]);
+      }, [sim, cat, wheel, trans, spring, tie, pre, q, miSetup, miSetupActivo, volantes]);
 
-      const rec = sel ? recomendar(sel) : null;
+      const rec = sel ? recomendar(sel, volantes) : null;
 
       // Los filtros viven en un panel colapsable: la barra siempre muestra lo
       // que está seleccionado y las opciones se despliegan solo al pedirlas,
@@ -2156,14 +2220,14 @@
       };
 
       const renderRow = (x, conCat) => {
-        const r = recomendar(x);
+        const r = recomendar(x, volantes);
         return (
           <button key={x.n} onClick={() => selectCar(x)}
             className={"pw-row" + (sel === x ? " sel" : "")} aria-current={sel === x ? "true" : undefined}>
             <span className={"pw-swatch " + r.springKey} aria-hidden="true" />
             <span className="body">
               <span className="name">{x.n}</span>
-              <span className="meta">{conCat ? `${CATS[x.cat].label} · ` : ""}{x.y} · {WHEEL_LABELS[r.wheelKey]}</span>
+              <span className="meta">{conCat ? `${CATS[x.cat].label} · ` : ""}{x.y} · {WHEEL_LABELS[r.wheelKey]}{r.corregido && <span className="pw-corr" title="Volante corregido por ti"> ✎</span>}</span>
             </span>
             <span className="pw-tag">{TRANS_TAGS[x.t]}</span>
           </button>
@@ -2389,7 +2453,7 @@
                       <div className="txt">
                         <div className="lbl">Volante</div>
                         <div className="val">{WHEEL_LABELS[rec.wheelKey]}</div>
-                        <div className="hint">{rec.wheel.nombre}</div>
+                        <div className="hint">{rec.corregido ? "Corregido por ti" : rec.wheel.nombre}</div>
                       </div>
                     </div>
                     <div>
@@ -2421,14 +2485,25 @@
 
                   <div className="pw-card">
                     <h3 className="pw-chead">Por qué este volante</h3>
-                    <div className="pw-wheels">
+                    <div className="pw-wheels" role="radiogroup" aria-label="Volante para este carro">
                       {WHEEL_ORDER.map((w) => (
-                        <div key={w} className={"pw-wheel" + (rec.wheelKey === w ? " on" : "")}>
+                        <button key={w} role="radio" aria-checked={rec.wheelKey === w}
+                          onClick={() => elegirVolante(sel, w)}
+                          title={rec.wheelKey === w ? undefined : `Corregir a ${WHEEL_LABELS[w]}`}
+                          className={"pw-wheel" + (rec.wheelKey === w ? " on" : "") + (rec.corregido && rec.wheelCodigo === w ? " codigo" : "")}>
                           <WheelIcon tipo={w} activo={rec.wheelKey === w} />
                           <div style={{ marginTop: 3 }}>{WHEEL_LABELS[w]}</div>
-                        </div>
+                        </button>
                       ))}
                     </div>
+                    {rec.corregido ? (
+                      <div className="pw-corregido" role="status">
+                        <span>Corregido por ti. El catálogo dice {WHEEL_LABELS[rec.wheelCodigo]}.</span>
+                        <button className="pw-link" onClick={() => elegirVolante(sel, rec.wheelCodigo)}>Deshacer</button>
+                      </div>
+                    ) : (
+                      <div className="pw-hint-sm">¿En el sim es otro? Toca el aro correcto para corregirlo.</div>
+                    )}
                     <div className="pw-subtxt">{rec.wheel.porque}</div>
                   </div>
 
@@ -2554,6 +2629,31 @@
                 </>
               )}
               {authError && <p className="pw-help pw-error" role="alert">{authError}</p>}
+              {Object.keys(volantes).length > 0 && (
+                <>
+                  <div className="pw-glabel">Volantes corregidos ({Object.keys(volantes).length})</div>
+                  <ul className="pw-vlist">
+                    {Object.entries(volantes).sort((a, b) => (b[1].t || 0) - (a[1].t || 0)).map(([clave, ov]) => {
+                      const { sim: s, car } = carroDeClave(clave);
+                      const codigo = car ? (car.w || CATS[car.cat].w) : null;
+                      const estado = !car ? "Carro no encontrado en el catálogo"
+                        : codigo === ov.w ? "Ya está en el catálogo"
+                        : ov.estado === "aplicado" ? "Aplicado"
+                        : !user ? "Pendiente, solo en este dispositivo (sin sesión)"
+                        : "Pendiente de pasar al catálogo";
+                      return (
+                        <li key={clave}>
+                          <div className="txt">
+                            <div className="car">{car ? car.n : clave.slice(clave.indexOf(":") + 1)}</div>
+                            <div className="est">{s ? s.name : "?"} · {WHEEL_LABELS[ov.antes] || ov.antes} → {WHEEL_LABELS[ov.w] || ov.w} · {estado}</div>
+                          </div>
+                          <button onClick={() => quitarVolante(clave)} aria-label={`Quitar la corrección de ${car ? car.n : clave}`} title="Quitar corrección">×</button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
+              )}
             </Modal>
           )}
 
