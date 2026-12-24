@@ -188,6 +188,14 @@
     .pw-field .unit { font-size: var(--fs-xs); color: var(--text-3); }
     .pw-code { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
     .pw-code code { font: 700 var(--fs-xl)/1 ui-monospace, 'Cascadia Mono', Menlo, monospace; letter-spacing: 3px; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; }
+    .pw-google { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .pw-cuenta { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .pw-cuenta img, .pw-cuenta .ini { width: 36px; height: 36px; border-radius: 50%; flex: none; }
+    .pw-cuenta .ini { display: grid; place-items: center; background: var(--bg); border: 1px solid var(--line); color: var(--text-2); font-weight: 600; }
+    .pw-cuenta .txt { flex: 1; min-width: 0; }
+    .pw-cuenta .nom { color: var(--text); font-size: var(--fs-md); }
+    .pw-cuenta .mail { color: var(--text-3); font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pw-error { color: var(--red-text); }
     .pw-themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
     .pw-theme { display: flex; flex-direction: column; align-items: stretch; gap: 6px; background: none; border: 2px solid var(--line); border-radius: 8px; padding: 6px; cursor: pointer; text-align: left; font-size: var(--fs-xs); color: var(--text-2); }
     .pw-theme:hover { border-color: var(--line-strong); }
@@ -350,7 +358,13 @@
 
     // ---- Firebase ----
     // Config se carga en runtime desde /api/config (las keys viven en variables de entorno de Vercel)
-    let CONFIGS = null;
+    // DB = Firestore. Con sesión de Google los datos van en users/{uid}; sin
+    // sesión, en configs/{código} como antes. El id de sync distingue ambos:
+    // "u:<uid>" para la cuenta, el código tal cual para lo anterior.
+    let DB = null;
+    const refSync = (id) => id.startsWith("u:")
+      ? DB.collection("users").doc(id.slice(2))
+      : DB.collection("configs").doc(id);
 
     // El SDK no va en el <head>: se descarga después del primer pintado,
     // porque la app funciona completa sin él y solo lo usa el sync.
@@ -361,6 +375,7 @@
     const FIREBASE_SRI = {
       "firebase-app-compat.js": "sha384-HLJUgAQ2oo6rdMC4QW+Oz2qQfPOtu/lzncKG4sZiq8+2W9uOa3K0b3UGpckKqv7H",
       "firebase-firestore-compat.js": "sha384-G9MgwUuBv7ryBpFPAHd7ybMYwO0IaNXfsJLTyYg/z+blPyNxk/fNC2uVMVur+wKW",
+      "firebase-auth-compat.js": "sha384-+/4lqMnmLqwbdHXshvGDmBTeWlNoPRdjXi4ZsiBj10EhQXaTBe3RF5JZktdSjug6",
     };
     function cargarScript(src, integrity) {
       return new Promise((ok, err) => {
@@ -377,7 +392,8 @@
     function cargarFirebase() {
       const paso = (archivo, listo) => listo() ? Promise.resolve() : cargarScript(FIREBASE_SDK + archivo, FIREBASE_SRI[archivo]);
       return paso("firebase-app-compat.js", () => !!window.firebase)
-        .then(() => paso("firebase-firestore-compat.js", () => !!window.firebase.firestore));
+        .then(() => paso("firebase-firestore-compat.js", () => !!window.firebase.firestore))
+        .then(() => paso("firebase-auth-compat.js", () => !!window.firebase.auth));
     }
 
     // ---- Sincronización ----
@@ -436,6 +452,15 @@
     // documento y dejaría la app en blanco.
     function limpiarCodigo(c) {
       return String(c || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 9);
+    }
+
+    function textoErrorLogin(e) {
+      const c = (e && e.code) || "";
+      if (c === "auth/popup-closed-by-user" || c === "auth/cancelled-popup-request" || c === "auth/user-cancelled") return "";
+      if (c === "auth/network-request-failed") return "No hay conexión: inténtalo de nuevo cuando vuelva la red.";
+      if (c === "auth/unauthorized-domain") return "Este dominio no está autorizado para entrar con Google (consola de Firebase → Authentication → Dominios autorizados).";
+      if (c === "auth/operation-not-allowed") return "El login con Google no está activado en la consola de Firebase.";
+      return "No se pudo entrar con Google" + (c ? ` (${c})` : "") + ".";
     }
 
     function genSyncCode() {
@@ -1569,6 +1594,7 @@
         search: "M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14z M20 20l-4-4",
         filtros: "M4 7h10 M18 7h2 M4 17h2 M10 17h10 M16 5v4 M8 15v4",
         tema: "M12 3a9 9 0 1 0 0 18z M12 3a9 9 0 0 1 0 18",
+        cuenta: "M12 4a4 4 0 1 0 0 8a4 4 0 0 0 0-8z M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5",
       }[n];
       return (
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -1659,6 +1685,11 @@
       const [copiado, setCopiado] = useState(false);
       const [syncing, setSyncing] = useState(false);
       const [firebaseReady, setFirebaseReady] = useState(false);
+      // Sesión de Google: undefined = aún no se sabe, null = sin sesión
+      const [user, setUser] = useState(undefined);
+      const [authError, setAuthError] = useState("");
+      const [codigoAbierto, setCodigoAbierto] = useState(false);
+      const syncId = user ? `u:${user.uid}` : syncCode;
 
       const [customKg, setCustomKg] = useState(() => {
         try { return JSON.parse(localStorage.getItem("pitwall_kg") || "{}"); } catch { return {}; }
@@ -1698,6 +1729,8 @@
       localRef.current = { customKg, tieMm, preMm, miSetup };
       const syncCodeRef = useRef(syncCode);
       syncCodeRef.current = syncCode;
+      const syncIdRef = useRef(syncId);
+      syncIdRef.current = syncId;
       const searchRef = useRef(null);
       const listRef = useRef(null);
       const detailRef = useRef(null);
@@ -1716,9 +1749,9 @@
 
       // Sube solo lo que cambió respecto a la base, con merge: no pisa claves
       // que otro dispositivo haya cambiado mientras tanto.
-      const flush = (code = syncCodeRef.current) => {
+      const flush = (id = syncIdRef.current) => {
         clearTimeout(saveTimer.current);
-        if (!CONFIGS || !baseRef.current) return;
+        if (!DB || !baseRef.current) return;
         const d = diffSync(baseRef.current, localRef.current);
         if (!Object.keys(d).length) return;
         const borrar = firebase.firestore.FieldValue.delete();
@@ -1727,7 +1760,7 @@
           upd[s] = {};
           for (const [k, v] of Object.entries(m)) upd[s][k] = v === null ? borrar : v;
         }
-        CONFIGS.doc(code).set(upd, { merge: true })
+        refSync(id).set(upd, { merge: true })
           .catch(e => console.warn("No se pudo sincronizar:", e));
       };
       const flushRef = useRef(flush);
@@ -1744,12 +1777,23 @@
           Promise.all([fetch('/api/config').then(r => r.json()), cargarFirebase()])
             .then(([cfg]) => {
               if (!activo) return;
-              firebase.initializeApp(cfg);
-              CONFIGS = firebase.firestore().collection("configs");
+              // En el sitio publicado el login pasa por este mismo dominio
+              // (/__/auth, ver vercel.json y api/firebase-auth.js): Safari
+              // bloquea el almacenamiento de un dominio ajeno y el login con
+              // redirección fallaría en el iPhone.
+              const local = /^(localhost|127\.|\[::1\])/.test(location.hostname);
+              firebase.initializeApp(location.protocol === "https:" && !local ? { ...cfg, authDomain: location.host } : cfg);
+              DB = firebase.firestore();
               fbReady.current = true;
               setFirebaseReady(true);
+              const auth = firebase.auth();
+              auth.getRedirectResult().catch((e) => setAuthError(textoErrorLogin(e)));
+              auth.onAuthStateChanged((u) => {
+                if (!activo) return;
+                setUser(u ? { uid: u.uid, email: u.email, nombre: u.displayName, foto: u.photoURL } : null);
+              });
             })
-            .catch(e => console.warn("Firebase no disponible:", e))
+            .catch(e => { console.warn("Firebase no disponible:", e); setUser(null); })
             .finally(() => { conectando = false; });
         };
         const alVolver = () => { if (document.visibilityState === "visible") conectar(); };
@@ -1767,28 +1811,65 @@
       // servidor pasa a ser la base, y los cambios locales pendientes se
       // reaplican encima (y se suben), así nada se pierde al recargar.
       useEffect(() => {
-        if (!firebaseReady) return;
+        if (!firebaseReady || user === undefined) return;
+        const id = syncId;
+        let activo = true;
         clearTimeout(saveTimer.current);
-        baseRef.current = leerBase(syncCode);
+        baseRef.current = leerBase(id);
         setSyncing(true);
-        const unsub = CONFIGS.doc(syncCode).onSnapshot({ includeMetadataChanges: true }, (snap) => {
+        const unsub = refSync(id).onSnapshot({ includeMetadataChanges: true }, (snap) => {
           // Ignora el eco de nuestras escrituras sin confirmar y las lecturas sin conexión
           if (snap.metadata.hasPendingWrites || snap.metadata.fromCache) return;
-          const remoto = normSync(snap.exists ? snap.data() : {});
           const base = baseRef.current;
+          // Primera vez con esta cuenta: el documento aún no existe y se
+          // arma con lo del código de sync de este dispositivo. El siguiente
+          // snapshot (ya con el documento creado) sigue el camino normal.
+          if (!snap.exists && !base && id.startsWith("u:")) {
+            migrarCodigo(id).catch((e) => {
+              console.warn("No se pudo migrar el código:", e);
+              if (activo) setSyncing(false);
+            });
+            return;
+          }
+          const remoto = normSync(snap.exists ? snap.data() : {});
           // Sin base (código nuevo en este dispositivo) manda Firestore; si el
           // documento aún no existe, lo local se sube como punto de partida.
           const pendiente = base ? diffSync(base, localRef.current)
             : snap.exists ? {} : diffSync(normSync({}), localRef.current);
           baseRef.current = remoto;
-          guardarBase(syncCode, remoto);
+          guardarBase(id, remoto);
           aplicarLocal(aplicarDiff(remoto, pendiente));
           if (Object.keys(pendiente).length) flushRef.current();
           setSyncing(false);
-        }, (e) => { console.warn("Sync no disponible:", e); setSyncing(false); });
-        // Lo pendiente se sube al código que se está dejando, no al nuevo
-        return () => { flushRef.current(syncCode); unsub(); };
-      }, [syncCode, firebaseReady]);
+        }, (e) => {
+          console.warn("Sync no disponible:", e);
+          setSyncing(false);
+          // Las reglas de Firestore solo dejan entrar a la cuenta autorizada
+          if (id.startsWith("u:") && e && e.code === "permission-denied") {
+            setAuthError("Esta cuenta de Google no tiene acceso. Se cerró la sesión y la app vuelve a usar el código de sync.");
+            firebase.auth().signOut();
+          }
+        });
+        // Lo pendiente se sube al documento que se está dejando, no al nuevo
+        return () => { activo = false; flushRef.current(id); unsub(); };
+      }, [syncId, firebaseReady, user === undefined]);
+
+      // Copia los datos del código de sync de este dispositivo a la cuenta de
+      // Google. Se respetan los cambios locales que aún no subían al código.
+      // Si el código ya no se puede leer, se sube lo que hay en el dispositivo.
+      const migrarCodigo = (id) => {
+        const codigo = syncCodeRef.current;
+        const baseCodigo = leerBase(codigo);
+        return refSync(codigo).get({ source: "server" })
+          .then((s) => s.exists ? normSync(s.data()) : null)
+          .catch(() => null)
+          .then((remotoCodigo) => {
+            const datos = remotoCodigo
+              ? aplicarDiff(remotoCodigo, baseCodigo ? diffSync(baseCodigo, localRef.current) : {})
+              : normSync(localRef.current);
+            return refSync(id).set({ ...datos, migradoDe: codigo }, { merge: true });
+          });
+      };
 
       // Guarda en localStorage al instante y sube a Firestore con un pequeño debounce
       useEffect(() => {
@@ -1870,6 +1951,29 @@
         listScroll.current = 0;
         setSim(k); setCat("todas"); setWheel("todas"); setTrans("todas"); setSpring("todas"); setTie("todas"); setPre("todas");
         if (listRef.current) listRef.current.scrollTop = 0;
+      };
+
+      // En la app instalada (pantalla de inicio) las ventanas emergentes no
+      // vuelven bien a la app: ahí se usa redirección.
+      const entrar = () => {
+        if (!fbReady.current) return;
+        setAuthError("");
+        const auth = firebase.auth();
+        const prov = new firebase.auth.GoogleAuthProvider();
+        prov.setCustomParameters({ prompt: "select_account" });
+        const instalada = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+        const intento = instalada ? auth.signInWithRedirect(prov)
+          : auth.signInWithPopup(prov).catch((e) => {
+            if (e && (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment"))
+              return auth.signInWithRedirect(prov);
+            throw e;
+          });
+        intento.catch((e) => setAuthError(textoErrorLogin(e)));
+      };
+      const salir = () => {
+        if (!fbReady.current) return;
+        flushRef.current();
+        firebase.auth().signOut();
       };
 
       const applyCode = () => {
@@ -2064,7 +2168,7 @@
       const SYNC_TXT = {
         off: "Sin conexión con la nube: tus valores se guardan solo en este dispositivo.",
         busy: "Sincronizando…",
-        ok: "Sincronizado. Tus valores se guardan en la nube con este código.",
+        ok: user ? "Sincronizado con tu cuenta de Google." : "Sincronizado. Tus valores se guardan en la nube con este código.",
       };
 
       const renderRow = (x, conCat) => {
@@ -2439,30 +2543,68 @@
                 <span className={"pw-led " + syncEstado} aria-hidden="true" />
                 <span>{SYNC_TXT[syncEstado]}</span>
               </p>
-              <div className="pw-glabel">Tu código</div>
-              <div className="pw-code">
-                <code>{syncCode}</code>
-                <button onClick={copiarCodigo} className="pw-btn">{copiado ? "✓ Copiado" : "Copiar"}</button>
-              </div>
-              <p className="pw-help">
-                Escribe este código en otro dispositivo para ver ahí tus kg, tie-rod, preload y setup. No hay cuenta ni contraseña: quien tenga el código puede leer y cambiar esos valores.
-              </p>
-              <div className="pw-glabel">Usar el código de otro dispositivo</div>
-              <div className="pw-field" style={{ marginBottom: 0 }}>
-                <input
-                  className="pw-input"
-                  style={{ width: 150, letterSpacing: 1 }}
-                  value={codeInput}
-                  onChange={e => setCodeInput(limpiarCodigo(e.target.value))}
-                  onKeyDown={e => e.key === "Enter" && applyCode()}
-                  placeholder="XKPQ-847"
-                  maxLength={9}
-                  autoCapitalize="characters"
-                  autoComplete="off"
-                  aria-label="Código de sincronización"
-                />
-                <button onClick={applyCode} disabled={codeInput.trim().length < 4} className="pw-btn primary" style={codeInput.trim().length < 4 ? { opacity: 0.45, cursor: "default" } : null}>Usar</button>
-              </div>
+              {user ? (
+                <>
+                  <div className="pw-glabel">Tu cuenta</div>
+                  <div className="pw-cuenta">
+                    {user.foto ? <img src={user.foto} alt="" referrerPolicy="no-referrer" /> : <span className="ini" aria-hidden="true">{(user.nombre || user.email || "?").charAt(0).toUpperCase()}</span>}
+                    <div className="txt">
+                      {user.nombre && <div className="nom">{user.nombre}</div>}
+                      <div className="mail">{user.email}</div>
+                    </div>
+                    <button onClick={salir} className="pw-btn">Cerrar sesión</button>
+                  </div>
+                  <p className="pw-help">
+                    Tus kg, tie-rod, preload y setup se guardan en tu cuenta. En otro dispositivo entra con la misma cuenta de Google para verlos.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <button onClick={entrar} disabled={!firebaseReady || user === undefined} className="pw-btn primary pw-google"
+                    style={!firebaseReady || user === undefined ? { opacity: 0.45, cursor: "default" } : null}>
+                    <Ico n="cuenta" /> Entrar con Google
+                  </button>
+                  <p className="pw-help">
+                    Con tu cuenta de Google, solo tú puedes leer y cambiar tus valores. La primera vez se copian a la cuenta los que ya tienes con el código de abajo.
+                  </p>
+                </>
+              )}
+              {authError && <p className="pw-help pw-error" role="alert">{authError}</p>}
+              {!user && (
+                <>
+                  <button className="pw-link" onClick={() => setCodigoAbierto((o) => !o)} aria-expanded={codigoAbierto}>
+                    {codigoAbierto ? "Ocultar código de sync" : "Código de sync (sin cuenta)"}
+                  </button>
+                  {codigoAbierto && (
+                    <div style={{ marginTop: 10 }}>
+                      <div className="pw-glabel">Tu código</div>
+                      <div className="pw-code">
+                        <code>{syncCode}</code>
+                        <button onClick={copiarCodigo} className="pw-btn">{copiado ? "✓ Copiado" : "Copiar"}</button>
+                      </div>
+                      <p className="pw-help">
+                        Escribe este código en otro dispositivo para ver ahí tus kg, tie-rod, preload y setup. No hay cuenta ni contraseña: quien tenga el código puede leer y cambiar esos valores.
+                      </p>
+                      <div className="pw-glabel">Usar el código de otro dispositivo</div>
+                      <div className="pw-field" style={{ marginBottom: 0 }}>
+                        <input
+                          className="pw-input"
+                          style={{ width: 150, letterSpacing: 1 }}
+                          value={codeInput}
+                          onChange={e => setCodeInput(limpiarCodigo(e.target.value))}
+                          onKeyDown={e => e.key === "Enter" && applyCode()}
+                          placeholder="XKPQ-847"
+                          maxLength={9}
+                          autoCapitalize="characters"
+                          autoComplete="off"
+                          aria-label="Código de sincronización"
+                        />
+                        <button onClick={applyCode} disabled={codeInput.trim().length < 4} className="pw-btn primary" style={codeInput.trim().length < 4 ? { opacity: 0.45, cursor: "default" } : null}>Usar</button>
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
             </Modal>
           )}
 
