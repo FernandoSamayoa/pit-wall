@@ -1675,21 +1675,20 @@
       const [q, setQ] = useState("");
       const [sel, setSel] = useState(inicial ? inicial.car : null);
       const [descAbierta, setDescAbierta] = useState(false);
-      const [syncCode, setSyncCode] = useState(() => {
+      const [syncCode] = useState(() => {
         let c = limpiarCodigo(localStorage.getItem("pitwall_sync_code"));
         if (c.length < 4) { c = genSyncCode(); localStorage.setItem("pitwall_sync_code", c); }
         return c;
       });
-      const [codeInput, setCodeInput] = useState("");
       const [syncModal, setSyncModal] = useState(false);
-      const [copiado, setCopiado] = useState(false);
       const [syncing, setSyncing] = useState(false);
       const [firebaseReady, setFirebaseReady] = useState(false);
       // Sesión de Google: undefined = aún no se sabe, null = sin sesión
       const [user, setUser] = useState(undefined);
       const [authError, setAuthError] = useState("");
-      const [codigoAbierto, setCodigoAbierto] = useState(false);
-      const syncId = user ? `u:${user.uid}` : syncCode;
+      // Sin sesión no hay sync: los valores quedan solo en este dispositivo.
+      // (El código de sync antiguo solo se usa para migrar a la cuenta.)
+      const syncId = user ? `u:${user.uid}` : null;
 
       const [customKg, setCustomKg] = useState(() => {
         try { return JSON.parse(localStorage.getItem("pitwall_kg") || "{}"); } catch { return {}; }
@@ -1751,7 +1750,7 @@
       // que otro dispositivo haya cambiado mientras tanto.
       const flush = (id = syncIdRef.current) => {
         clearTimeout(saveTimer.current);
-        if (!DB || !baseRef.current) return;
+        if (!DB || !id || !baseRef.current) return;
         const d = diffSync(baseRef.current, localRef.current);
         if (!Object.keys(d).length) return;
         const borrar = firebase.firestore.FieldValue.delete();
@@ -1811,7 +1810,7 @@
       // servidor pasa a ser la base, y los cambios locales pendientes se
       // reaplican encima (y se suben), así nada se pierde al recargar.
       useEffect(() => {
-        if (!firebaseReady || user === undefined) return;
+        if (!firebaseReady || !syncId) return;
         const id = syncId;
         let activo = true;
         clearTimeout(saveTimer.current);
@@ -1852,7 +1851,7 @@
         });
         // Lo pendiente se sube al documento que se está dejando, no al nuevo
         return () => { activo = false; flushRef.current(id); unsub(); };
-      }, [syncId, firebaseReady, user === undefined]);
+      }, [syncId, firebaseReady]);
 
       // Copia los datos del código de sync de este dispositivo a la cuenta de
       // Google. Se respetan los cambios locales que aún no subían al código.
@@ -1974,22 +1973,6 @@
         if (!fbReady.current) return;
         flushRef.current();
         firebase.auth().signOut();
-      };
-
-      const applyCode = () => {
-        const c = limpiarCodigo(codeInput);
-        if (c.length < 4) return;
-        localStorage.setItem("pitwall_sync_code", c);
-        setSyncCode(c);
-        setCodeInput("");
-      };
-      const copiarCodigo = () => {
-        try {
-          navigator.clipboard.writeText(syncCode).then(() => {
-            setCopiado(true);
-            setTimeout(() => setCopiado(false), 1600);
-          }, () => {});
-        } catch {}
       };
 
       const openTieModal = () => {
@@ -2164,11 +2147,12 @@
         miSetup.pre && { txt: `Preload ${miSetup.pre.toLowerCase()}` },
       ].filter(Boolean);
 
-      const syncEstado = !firebaseReady ? "off" : syncing ? "busy" : "ok";
+      const syncEstado = !firebaseReady || !user ? "off" : syncing ? "busy" : "ok";
       const SYNC_TXT = {
-        off: "Sin conexión con la nube: tus valores se guardan solo en este dispositivo.",
+        off: !firebaseReady ? "Sin conexión con la nube: tus valores se guardan solo en este dispositivo."
+          : "Sin sesión: tus valores se guardan solo en este dispositivo.",
         busy: "Sincronizando…",
-        ok: user ? "Sincronizado con tu cuenta de Google." : "Sincronizado. Tus valores se guardan en la nube con este código.",
+        ok: "Sincronizado con tu cuenta de Google.",
       };
 
       const renderRow = (x, conCat) => {
@@ -2538,7 +2522,7 @@
           </main>
 
           {syncModal && (
-            <Modal title="Sincronización" onClose={() => { setSyncModal(false); setCodeInput(""); }} width={400}>
+            <Modal title="Sincronización" onClose={() => setSyncModal(false)} width={400}>
               <p className="pw-help" style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
                 <span className={"pw-led " + syncEstado} aria-hidden="true" />
                 <span>{SYNC_TXT[syncEstado]}</span>
@@ -2565,46 +2549,11 @@
                     <Ico n="cuenta" /> Entrar con Google
                   </button>
                   <p className="pw-help">
-                    Con tu cuenta de Google, solo tú puedes leer y cambiar tus valores. La primera vez se copian a la cuenta los que ya tienes con el código de abajo.
+                    Entra con tu cuenta de Google para tener tus kg, tie-rod, preload y setup en todos tus dispositivos. Solo tú puedes leerlos y cambiarlos.
                   </p>
                 </>
               )}
               {authError && <p className="pw-help pw-error" role="alert">{authError}</p>}
-              {!user && (
-                <>
-                  <button className="pw-link" onClick={() => setCodigoAbierto((o) => !o)} aria-expanded={codigoAbierto}>
-                    {codigoAbierto ? "Ocultar código de sync" : "Código de sync (sin cuenta)"}
-                  </button>
-                  {codigoAbierto && (
-                    <div style={{ marginTop: 10 }}>
-                      <div className="pw-glabel">Tu código</div>
-                      <div className="pw-code">
-                        <code>{syncCode}</code>
-                        <button onClick={copiarCodigo} className="pw-btn">{copiado ? "✓ Copiado" : "Copiar"}</button>
-                      </div>
-                      <p className="pw-help">
-                        Escribe este código en otro dispositivo para ver ahí tus kg, tie-rod, preload y setup. No hay cuenta ni contraseña: quien tenga el código puede leer y cambiar esos valores.
-                      </p>
-                      <div className="pw-glabel">Usar el código de otro dispositivo</div>
-                      <div className="pw-field" style={{ marginBottom: 0 }}>
-                        <input
-                          className="pw-input"
-                          style={{ width: 150, letterSpacing: 1 }}
-                          value={codeInput}
-                          onChange={e => setCodeInput(limpiarCodigo(e.target.value))}
-                          onKeyDown={e => e.key === "Enter" && applyCode()}
-                          placeholder="XKPQ-847"
-                          maxLength={9}
-                          autoCapitalize="characters"
-                          autoComplete="off"
-                          aria-label="Código de sincronización"
-                        />
-                        <button onClick={applyCode} disabled={codeInput.trim().length < 4} className="pw-btn primary" style={codeInput.trim().length < 4 ? { opacity: 0.45, cursor: "default" } : null}>Usar</button>
-                      </div>
-                    </div>
-                  )}
-                </>
-              )}
             </Modal>
           )}
 
