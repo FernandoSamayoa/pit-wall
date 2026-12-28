@@ -95,7 +95,7 @@ Tabla completa (resorte / tie-rod / preload / kg):
 | `hiper` | Azul | Corta | 0 | 55–70 |
 | `clasicoCalle` | Azul | Stock | 0 | 55–70 |
 | `ligero` | Azul | Stock | 0 | 55–75 |
-| `rally` | Azul (rojo opcional) | Corta | 0 | 60–70 |
+| `rally` | Azul (rojo opcional) | Stock | 0 | 65–75 |
 | `turismo` | Azul | Stock | 0 | 55–70 |
 | `oval` | Azul | Corta | 0 | 45–60 |
 | `dirt` | Azul | Corta | 0 | 35–50 |
