@@ -129,6 +129,32 @@ hardcodearlas en el HTML para poder rotarlas sin tocar código. La seguridad
 real de los datos depende de las reglas de Firestore del proyecto (ver nota
 en [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#sincronización-firebase)).
 
+## Correcciones de volante
+
+Desde la ficha de un carro se puede tocar otro aro cuando el del simulador no
+coincide con el del catálogo. La corrección se guarda al instante en la cuenta
+de Google (`users/{uid}`, sección `volantes`) y la app la usa en todos los
+dispositivos mientras difiera del catálogo.
+
+El workflow [`volantes.yml`](.github/workflows/volantes.yml) las pasa a
+`index.html` con [`scripts/aplicar-volantes.mjs`](scripts/aplicar-volantes.mjs):
+edita solo la opción `w` de la línea `c(...)` del carro (la quita si el aro
+nuevo es el default de su categoría), compila, abre un PR y lo mergea. Después
+marca la corrección como `aplicado` y la borra de Firestore en la corrida
+siguiente. Si el carro no aparece o su volante cambió en el código desde que se
+corrigió, no lo toca y lo deja pendiente con el motivo en el PR y en el
+resumen del run. Las notas escritas a mano no se modifican: el PR solo avisa
+cuáles mencionan el volante.
+
+- Corre cada noche a las 3:00 AM de Guatemala (09:00 UTC) solo si la variable
+  del repo `VOLANTES_AUTO` vale `true`. A mano: Actions → *Volantes
+  corregidos* → *Run workflow* (modo `prueba` = solo abre el PR, sin merge ni
+  cambios en Firestore).
+- Necesita el secreto `FIREBASE_SERVICE_ACCOUNT` (JSON de una cuenta de
+  servicio con acceso a Firestore), la variable `PITWALL_UID` (uid de la
+  cuenta de Google) y, en Settings → Actions → General, permitir que GitHub
+  Actions cree pull requests.
+
 ## Licencia / contenido
 
 Las descripciones de los carros de iRacing están adaptadas de las fichas

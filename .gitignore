@@ -9,3 +9,7 @@
 # Build de producción
 node_modules/
 dist/
+
+# Salidas del job de volantes (scripts/aplicar-volantes.mjs)
+volantes-resumen.json
+volantes-pr.md
