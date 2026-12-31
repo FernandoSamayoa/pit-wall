@@ -1,0 +1,97 @@
+# Pasa al catálogo las correcciones de volante hechas desde la app.
+# Ver README → "Correcciones de volante".
+#
+# - Cada noche a las 3:00 AM de Guatemala (09:00 UTC), solo si la variable
+#   del repo VOLANTES_AUTO vale "true": abre el PR, lo mergea, marca las
+#   correcciones como aplicadas y borra de Firestore las del día anterior.
+# - A mano (Actions → Volantes corregidos → Run workflow): modo "prueba"
+#   solo abre el PR, sin merge y sin tocar Firestore; "completo" hace lo
+#   mismo que la corrida nocturna.
+name: Volantes corregidos
+
+on:
+  schedule:
+    - cron: "0 9 * * *"
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "prueba = solo abre el PR; completo = PR + merge + Firestore"
+        type: choice
+        options: [prueba, completo]
+        default: prueba
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: volantes
+  cancel-in-progress: false
+
+jobs:
+  aplicar:
+    if: github.event_name == 'workflow_dispatch' || vars.VOLANTES_AUTO == 'true'
+    runs-on: ubuntu-latest
+    env:
+      MODO: ${{ github.event_name == 'schedule' && 'completo' || inputs.modo }}
+      FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+      PITWALL_UID: ${{ vars.PITWALL_UID }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Dependencias
+        run: |
+          npm install --no-audit --no-fund
+          npm install --no-save --no-audit --no-fund firebase-admin@13 acorn@8
+
+      - name: Aplicar correcciones a index.html
+        id: aplicar
+        run: node scripts/aplicar-volantes.mjs aplicar
+
+      - name: Compilar (verifica que index.html sigue siendo válido)
+        if: steps.aplicar.outputs.cambios != '0'
+        run: node build.mjs
+
+      - name: Abrir PR
+        id: pr
+        if: steps.aplicar.outputs.cambios != '0'
+        run: |
+          rama="bot/volantes-$(date -u +%Y%m%d-%H%M)"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$rama"
+          git add index.html
+          git commit -m "fix: volantes corregidos desde la app (${{ steps.aplicar.outputs.cambios }})"
+          git push origin "$rama"
+          titulo="fix: volantes corregidos desde la app (${{ steps.aplicar.outputs.cambios }})"
+          [ "$MODO" = "prueba" ] && titulo="[prueba] $titulo"
+          numero=$(gh api "repos/${{ github.repository }}/pulls" \
+            -f title="$titulo" -f head="$rama" -f base=master -F body=@volantes-pr.md --jq .number)
+          echo "numero=$numero" >> "$GITHUB_OUTPUT"
+          echo "PR #$numero abierto" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Merge
+        if: env.MODO == 'completo' && steps.pr.outputs.numero
+        run: |
+          gh api -X PUT "repos/${{ github.repository }}/pulls/${{ steps.pr.outputs.numero }}/merge" \
+            -f merge_method=squash
+          gh api -X DELETE "repos/${{ github.repository }}/git/refs/heads/$(gh api repos/${{ github.repository }}/pulls/${{ steps.pr.outputs.numero }} --jq .head.ref)" || true
+
+      - name: Marcar como aplicadas en Firestore
+        if: env.MODO == 'completo' && steps.aplicar.outputs.marcar != '0'
+        run: node scripts/aplicar-volantes.mjs marcar "${{ steps.pr.outputs.numero }}"
+
+      - name: Limpiar las ya aplicadas
+        if: env.MODO == 'completo'
+        run: node scripts/aplicar-volantes.mjs limpiar
+
+      - name: Resumen
+        if: always()
+        run: '[ -f volantes-pr.md ] && cat volantes-pr.md >> "$GITHUB_STEP_SUMMARY" || true'

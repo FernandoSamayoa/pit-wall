@@ -58,5 +58,6 @@ c("Otro carro", "clasico", 1989, "H", "Descripción.", { b: "raceNoServo", notas
 - `cat` existe en `CATS`, el `b` (si lo pusiste) existe en `BRAKES`, y `t` es un código válido.
 - La sintaxis JS es válida (comillas escapadas en la descripción si hace falta). Importa más que antes: un error de sintaxis hace fallar el build de Vercel y el despliegue no sale.
 - El nombre (`n`) es único dentro de su array: es la `key` de React y la referencia con la que el historial del navegador reabre la ficha.
+- **No renombres un carro existente sin necesidad**: el nombre también es la clave de las correcciones de volante que Fer hace desde la app (`"{sim}:{nombre}"`). Si cambias el nombre o el `w` de un carro que tiene una corrección pendiente, el job nocturno (`scripts/aplicar-volantes.mjs`) la deja sin aplicar y lo reporta en su PR.
 - La descripción no contiene el texto `</script>`: cerraría el bloque `text/babel` y rompería tanto la página como el build.
 - Reporta al usuario en pocas líneas qué elegiste y **por qué** (asistencia de freno, tipo de caja, volante real).
